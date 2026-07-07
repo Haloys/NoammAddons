@@ -6,7 +6,6 @@ import com.github.noamm9.event.EventBus
 import com.github.noamm9.event.impl.MainThreadPacketReceivedEvent
 import com.github.noamm9.utils.ChatUtils
 import com.github.noamm9.utils.ThreadUtils
-import com.github.noamm9.utils.network.abstracts.CacheResult
 import com.github.noamm9.utils.network.abstracts.CachedEntry
 import com.github.noamm9.utils.network.abstracts.NetworkCache
 import com.github.noamm9.utils.network.data.MojangData
@@ -37,9 +36,9 @@ object UuidCache: NetworkCache<String, MojangData> {
         }
     }
 
-    override fun get(key: String): CacheResult<MojangData> {
+    override fun getEntry(key: String): CachedEntry<MojangData>? {
         val cleanKey = key.remove("-").lowercase()
-        val entry = storage.get()[cleanKey] ?: return CacheResult.NotFound
+        val entry = storage.get()[cleanKey] ?: return null
 
         if (System.currentTimeMillis() - entry.timestamp > EXPIRE_TIME) {
             storage.get().remove(cleanKey)
@@ -47,23 +46,22 @@ object UuidCache: NetworkCache<String, MojangData> {
                 storage.get().remove(data.name.lowercase())
                 storage.get().remove(data.uuid.remove("-").lowercase())
             }
-            return CacheResult.NotFound
+            return null
         }
 
-        return if (entry.value == null) CacheResult.Failed else CacheResult.Success(entry.value)
+        return entry
     }
 
-    fun addToCache(data: MojangData) = addToCache("", data)
-    override fun addToCache(key: String, value: MojangData) {
-        val cleanUuid = value.uuid.remove("-").lowercase()
-        val lowerName = value.name.lowercase()
-        val entry = CachedEntry(value)
+    fun addToCache(data: MojangData) {
+        val cleanUuid = data.uuid.remove("-").lowercase()
+        val lowerName = data.name.lowercase()
+        val entry = CachedEntry(data)
 
         storage.get()[lowerName] = entry
         storage.get()[cleanUuid] = entry
     }
 
-    override fun addFailedToCache(key: String) = storage.get().set(key.remove("-").lowercase(), CachedEntry(null))
+    fun addFailedToCache(key: String) = storage.get().set(key.remove("-").lowercase(), CachedEntry(null))
 
     private fun cleanupExpired() {
         val now = System.currentTimeMillis()

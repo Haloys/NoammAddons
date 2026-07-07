@@ -24,6 +24,8 @@ object ProfileUtils {
     private const val BASE_URL = "https://api.noamm.org"
     private val apiCooldowns = ConcurrentHashMap<String, Long>()
 
+    private val Throwable.isNotFound get() = message?.containsOneOf("404", "not found") == true
+
     private val nameToUuidApis = listOf(
         "https://playerdb.co/api/player/minecraft/",
         "https://mowojang.matdoes.dev/",
@@ -117,7 +119,7 @@ object ProfileUtils {
             doApiRequest<Long>("/hypixel/secrets/${mojangData.uuid}")
         }.apply {
             onSuccess { SecretCache.addToCache(name, it) }
-            onFailure { SecretCache.addFailedToCache(name) }
+            onFailure { if (it.isNotFound) SecretCache.addFailedToCache(name) }
         }
     }
 
@@ -129,7 +131,7 @@ object ProfileUtils {
             doApiRequest<DungeonStats>("/hypixel/dungeonstats/${mojangData.uuid}")
         }.apply {
             onSuccess { ProfileCache.addToCache(name, it) }
-            onFailure { ProfileCache.addFailedToCache(name) }
+            onFailure { if (it.isNotFound) ProfileCache.addFailedToCache(name) }
         }
     }
 

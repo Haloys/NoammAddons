@@ -1,9 +1,12 @@
 package com.github.noamm9.utils.network.abstracts
 
 interface NetworkCache<K, V> {
-    fun get(key: K): CacheResult<V>
-    fun addToCache(key: K, value: V)
-    fun addFailedToCache(key: K)
+    fun getEntry(key: K): CachedEntry<V>?
+
+    fun get(key: K): CacheResult<V> {
+        val entry = getEntry(key) ?: return CacheResult.NotFound
+        return if (entry.value == null) CacheResult.Failed else CacheResult.Success(entry.value)
+    }
 
     fun getOrNull(key: K): V? = (get(key) as? CacheResult.Success)?.data
 
